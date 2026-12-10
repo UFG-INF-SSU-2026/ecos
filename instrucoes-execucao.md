@@ -281,7 +281,7 @@ O histórico fica no volume Docker `ecos_timescale-data`. `docker compose stop` 
 | Docker não inicia os serviços | Abra o Docker Desktop. Use `docker compose ps` e `docker compose logs --tail=80 api db`. |
 | `/health` local falha | Confira a API na porta 3000 antes de testar app ou Wokwi. |
 | `/health` público falha | Confirme o terminal do `cloudflared` aberto, o encaminhamento para `http://localhost:3000` e a URL recém-gerada. |
-| App mostra `JSON Parse error: Unexpected character: <` | Recebeu HTML onde esperava JSON. Teste `/health`; se a API mudou, reconstrua o serviço com o comando abaixo. A rota de histórico do app é `/api/v1/breaks`. |
+| App mostra `API indisponível`, `página em vez de JSON` ou o antigo `JSON Parse error: Unexpected character: <` | O servidor/túnel devolveu uma resposta diferente do JSON esperado. Confira `docker compose ps`: se os serviços estiverem parados, execute `docker compose up --build -d --wait`. Teste `/health` local e público; se a API mudou, reconstrua o serviço com o comando abaixo. A rota de histórico do app é `/api/v1/breaks`. O app atualizado informa o status HTTP em vez de exibir o erro bruto de parse. |
 | Wokwi não compila: `API_BASE_URL` ou `API_ROOT_CA` não declarado | Copie o `secrets.h` completo atual para a aba online e mantenha `#include "secrets.h"` no sketch. |
 | Wokwi mostra somente a mensagem inicial | Use o `sketch.ino` atual: o serial informa as etapas de Wi-Fi, NTP e HTTPS. Confira `Wokwi-GUEST`, senha vazia e botão Falha Wi-Fi solto. |
 | TLS `-29312` / EOF | A conexão encerrou durante o handshake. Confira o túnel atual, copie o bundle completo de certificados e os limites HTTPS da versão atual; veja abaixo. |
@@ -381,6 +381,7 @@ Verificações adicionais:
 cd consumidor
 npm test
 cd ../mobile
+npm run test:api
 npm run typecheck
 npm run export:check
 cd ../produtor
