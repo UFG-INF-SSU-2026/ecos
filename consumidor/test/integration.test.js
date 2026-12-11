@@ -168,6 +168,18 @@ test('Fluxo integrado com TimescaleDB real', { skip: !database, timeout: 60000 }
       assert.equal((await d.json()).devices[0].reportedVersion, 2);
     } finally { await new Promise(r => other.close(r)); await freshPool.end(); }
   });
+  await t.test('eventos recebidos com app desconectado aparecem no histórico após retorno', async () => {
+    // Nenhum WebSocket do aplicativo está conectado durante a ingestão.
+    const ids = ['offline-app-1', 'offline-app-2', 'offline-app-3'];
+    for (const id of ids) assert.equal((await send({ ...event, eventId: id })).status, 200);
+    const retry = await send({ ...event, eventId: ids[0] });
+    assert.equal(retry.status, 200); assert.equal(retry.data.duplicate, true);
+    const history = await api('/breaks?limit=100', a);
+    assert.equal(history.status, 200);
+    for (const id of ids) assert.equal(history.data.events.filter(e => e.eventId === `notification-${id}`).length, 1);
+    const other = await api('/breaks?limit=100', b);
+    assert.equal(other.data.events.some(e => ids.includes(e.payload?.sourceEventId)), false);
+  });
   await t.test('logout e expiração revogam acesso REST', async () => {
     assert.equal((await api('/auth/logout', a, {})).status, 204);
     assert.equal((await api('/events', a)).status, 401);

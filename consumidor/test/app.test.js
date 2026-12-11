@@ -123,6 +123,16 @@ describe('separação de credenciais', () => {
     const r = await api.call('/api/v1/eventos', { method: 'POST', token: SESSION, headers: { 'X-Device-Id': DEVICE.id }, body: {} });
     assert.equal(r.status, 401);
   });
+  test('identidade inválida do dispositivo recebe HTTP 401', async () => {
+    const r = await api.call('/api/v1/device/config', { token: DEVICE_TOKEN, headers: { 'X-Device-Id': 'outra-mesa' } });
+    assert.equal(r.status, 401);
+  });
+  test('operação reservada enviada pelo dispositivo recebe HTTP 403', async () => {
+    const r = await api.call('/api/v1/eventos', { method: 'POST', token: DEVICE_TOKEN,
+      headers: { 'X-Device-Id': DEVICE.id }, body: { schemaVersion: 2, eventId: 'security-demo',
+        deviceId: DEVICE.id, eventType: 'sensor.command.requested' } });
+    assert.equal(r.status, 403);
+  });
   test('ESP32 autenticado lê sua configuração desejada', async () => {
     const r = await api.call('/api/v1/device/config', { token: DEVICE_TOKEN, headers: { 'X-Device-Id': DEVICE.id } });
     assert.equal(r.status, 200);

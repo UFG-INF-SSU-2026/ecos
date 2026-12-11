@@ -70,4 +70,8 @@ jobs:
       - run: pip install platformio
       - name: Credenciais de exemplo (somente para compilar)
         run: cp produtor/secrets.example.h produtor/secrets.h
+      - name: Testes da tolerância de presença
+        run: g++ -std=c++11 -Wall -Wextra -pedantic produtor/test/presence_test.cpp -o /tmp/presence-test && /tmp/presence-test
+      - name: Testes da fila persistente
+        run: g++ -std=c++11 -Wall -Wextra -pedantic produtor/test/event_queue_test.cpp -o /tmp/event-queue-test && /tmp/event-queue-test
       - run: pio run -d produtor

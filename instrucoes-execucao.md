@@ -2,7 +2,7 @@
 
 Este guia executa o banco e a API no seu computador, o app no celular ou emulador e o ESP32 no Wokwi. O fluxo completo usa internet: um túnel HTTPS permite que o ESP32 simulado alcance a API local.
 
-**Comportamento da demonstração:** somente com o sensor **ativado no aplicativo** e presença confirmada pelos dois sensores, o firmware gera uma pausa a cada **30 segundos**. Após confirmar a desativação, ele zera a contagem, desliga LEDs/buzzer e deixa de ler os sensores. Ao reativar, começa outra contagem do zero.
+**Comportamento da demonstração:** somente com o sensor **ativado no aplicativo** e presença confirmada pelos dois sensores, o firmware gera uma pausa a cada **15 segundos**. Após confirmar a desativação, ele zera a contagem, desliga LEDs/buzzer e deixa de ler os sensores. Ao reativar, começa outra contagem do zero.
 
 ## 1. Preparar o ambiente e localizar a pasta correta
 
@@ -92,7 +92,7 @@ docker compose exec api node scripts/provision.js
 
 A saída informa `Usuário e dispositivo configurados`. Esse comando é necessário na primeira instalação. Repeti-lo atualiza senha/token conforme o ambiente do contêiner e encerra as sessões da conta; não é necessário em cada inicialização. Se editar o `.env`, execute `docker compose up -d --wait` para recriar o serviço com as variáveis novas antes de provisionar novamente.
 
-O setup **preserva arquivos existentes**. Se mudar `DEVICE_ID` ou `DEVICE_TOKEN` no `.env`, atualize também as constantes correspondentes em `produtor/secrets.h`. O `.env` antigo de `consumidor/` não participa desse fluxo.
+O setup **preserva arquivos existentes**. Se mudar `DEVICE_ID` ou `DEVICE_TOKEN` no `.env`, atualize também as constantes correspondentes em `produtor/secrets.h`.
 
 A API atende na porta **3000**. O banco usa **5433** apenas na interface local do computador. Na rede interna do Docker, a API acessa o banco em `db:5432`; não altere esse endereço para `localhost` no Compose.
 
@@ -184,6 +184,8 @@ Escolha **um** dos caminhos abaixo. O banco, a API e o app continuam rodando for
 | Arquivo no Wokwi | O que copiar da máquina                                                         |
 | ---------------- | ------------------------------------------------------------------------------- |
 | `sketch.ino`     | Todo o conteúdo de `produtor/sketch.ino`                                        |
+| `presence.h`     | Todo o conteúdo de `produtor/presence.h`                                        |
+| `event_queue.h`  | Todo o conteúdo de `produtor/event_queue.h`                                     |
 | `diagram.json`   | Todo o conteúdo de `produtor/diagram.json`                                      |
 | `secrets.h`      | Todo o conteúdo de `produtor/secrets.h`, já configurado, incluindo certificados |
 | `libraries.txt`  | Conteúdo de `produtor/libraries.txt`: `ArduinoJson@7.4.2`                       |
@@ -217,12 +219,12 @@ No monitor serial, aguarde mensagens como:
 Wi-Fi conectado. IP: ...
 Relogio sincronizado. Consultando configuracao por HTTPS...
 CONFIGURACAO APLICADA: sensor ATIVADO | versao ...
-Evento persistido: HTTP 200
+FILA: HTTP 200 confirmado; restam 0.
 ```
 
 O estado também pode ser `DESATIVADO`, conforme o último comando salvo. O primeiro handshake HTTPS pode levar vários segundos. A mensagem inicial `Aguardando configuracao autenticada` sozinha ainda não confirma conexão com a API.
 
-## 7. Reproduzir as pausas de 30 segundos e o controle pelo app
+## 7. Reproduzir as pausas de 15 segundos e o controle pelo app
 
 A câmera é uma **chave deslizante simulando presença já detectada**, sem captura ou processamento de imagens. Para confirmar presença, os dois sinais precisam concordar:
 
@@ -234,20 +236,20 @@ Siga a sequência completa:
 | Passo | Ação                                                                                                              | Resultado esperado                                                               |
 | ----- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | 1     | No app, toque **Desativar sensor**, confirme e aguarde **Sensor desativado**. Se já estiver desativado, prossiga. | Timer zerado; LEDs e buzzer desligados.                                          |
-| 2     | Mantenha a presença simulada e aguarde pelo menos **35 segundos**.                                                | Nenhuma nova pausa é gerada enquanto desativado. O histórico anterior permanece. |
+| 2     | Mantenha a presença simulada e aguarde pelo menos **20 segundos**.                                                | Nenhuma nova pausa é gerada enquanto desativado. O histórico anterior permanece. |
 | 3     | Toque **Ativar sensor**, confirme e aguarde **Sensor ativado**.                                                   | Começa uma contagem nova do zero.                                                |
-| 4     | Mantenha os dois sinais de presença por **30 segundos**.                                                          | LED vermelho/buzzer, `PAUSA_RECOMENDADA` no serial e uma nova pausa no app.      |
-| 5     | Continue na mesma posição por mais **30 segundos**.                                                               | Outra pausa é gerada automaticamente, sem reiniciar ou alternar a chave.         |
+| 4     | Mantenha os dois sinais de presença por **15 segundos**.                                                          | LED vermelho/buzzer, `PAUSA_RECOMENDADA` no serial e uma nova pausa no app.      |
+| 5     | Continue na mesma posição por mais **15 segundos**.                                                               | Outra pausa é gerada automaticamente, sem reiniciar ou alternar a chave.         |
 | 6     | Desative pelo app e aguarde a confirmação.                                                                        | A geração de novas pausas para; a contagem volta a zero.                         |
-| 7     | Reative pelo app.                                                                                                 | O próximo ciclo exige outros 30 segundos de presença.                            |
+| 7     | Reative pelo app.                                                                                                 | O próximo ciclo exige outros 15 segundos de presença.                            |
 
 **O estado confirmado no aplicativo controla a simulação.** `Comando pendente` significa que a API salvou a solicitação, mas o ESP32 ainda precisa recebê-la e confirmar sua aplicação. As consultas ocorrem a cada 2 segundos nominais, acrescidos da latência da rede. Se o dispositivo estiver offline, aguarde a reconexão para a alteração valer no hardware.
 
 Um dispositivo novo é cadastrado com estado desejado ativado por padrão; execuções seguintes recuperam o último estado salvo. Por isso, comece o teste acima conferindo explicitamente o estado no app.
 
-O timer usa tempo decorrido, incluindo as chamadas HTTPS. O firmware reutiliza a conexão TLS, mas requisições síncronas e a velocidade da simulação podem atrasar o disparo até a próxima amostra. No teste de reprodução, dois disparos consecutivos ficaram separados por cerca de **30,05 segundos** no relógio da simulação.
+O contador credita no máximo 500 ms entre duas amostras positivas. Requisições HTTPS síncronas podem atrasar a amostragem e prolongar o tempo real até o disparo; por isso não há garantia de pausa exatamente 15 segundos após a chegada.
 
-Afastar o ultrassônico para 80 cm ou mais, ou mudar a chave para ausência, também zera a contagem. Alertas gerados antes de uma desativação podem ser entregues depois se estavam aguardando envio; isso não representa uma nova pausa gerada com o sensor desativado.
+Afastar o ultrassônico para 80 cm ou mais, ou mudar a chave para ausência, congela a contagem; ela é zerada se a ausência superar `AUSENCIA_TOLERADA_MS` (120 segundos por padrão). Alertas gerados antes de uma desativação podem ser entregues depois se estavam aguardando envio; isso não representa uma nova pausa gerada com o sensor desativado.
 
 A telemetria é enviada a cada 15 segundos. Desativado, o dispositivo mantém contato com a API, mas informa `enabled=false`, `present=false`, `distanceCm=-1` e tempo zero. Alertas móveis funcionam com o app aberto; push em segundo plano não foi implementado.
 
@@ -288,7 +290,7 @@ O histórico fica no volume Docker `ecos_timescale-data`. `docker compose stop` 
 | HTTP 401 no dispositivo                                                                                        | Confira `DEVICE_ID` e `API_BEARER_TOKEN` contra o `.env` e o cadastro provisionado.                                                                                                                                                                                                                                                                                                                        |
 | App não entra ou encerra a sessão                                                                              | Use e-mail/senha do `.env` provisionado. Provisionar de novo revoga sessões; faça login outra vez.                                                                                                                                                                                                                                                                                                         |
 | App sem dispositivo                                                                                            | Confira conta usada no login e execute o provisionamento na primeira instalação. Se há erro de rede, resolva-o antes de concluir que a conta está vazia.                                                                                                                                                                                                                                                   |
-| Sensor ativado, mas não há pausa                                                                               | Confirme distância abaixo de 80 cm, chave da câmera em HIGH e 30 segundos de presença contínua.                                                                                                                                                                                                                                                                                                            |
+| Sensor ativado, mas não há pausa                                                                               | Confirme distância abaixo de 80 cm, chave da câmera em HIGH e 15 segundos de presença contínua.                                                                                                                                                                                                                                                                                                            |
 | Comando continua pendente                                                                                      | Mantenha o Wokwi rodando, Wi-Fi disponível e túnel ativo. Verifique o serial e aguarde a confirmação.                                                                                                                                                                                                                                                                                                      |
 | Mudança em `.env` do app não aparece                                                                           | Pare o Metro e reinicie com `npm start -- --clear` em `mobile/`.                                                                                                                                                                                                                                                                                                                                           |
 
@@ -328,7 +330,7 @@ npm ci
 npm run simulate:device
 ```
 
-Ele usa as credenciais do `.env` da raiz e a API local em `http://localhost:3000`. Confirma comandos do app e simula presença/ausência. **Esse script tem seu próprio cenário de teste, com pausa após 10 segundos; a demonstração de pausas recorrentes de 30 segundos descrita neste guia é a do firmware Wokwi.** Pare com Ctrl+C. Não execute esse script e o Wokwi simultaneamente com o mesmo `DEVICE_ID`.
+Ele usa as credenciais do `.env` da raiz e a API local em `http://localhost:3000`. Confirma comandos do app e simula presença/ausência. **Esse script tem seu próprio cenário de teste, com pausa após 10 segundos; a demonstração de pausas recorrentes de 15 segundos descrita neste guia é a do firmware Wokwi.** Pare com Ctrl+C. Não execute esse script e o Wokwi simultaneamente com o mesmo `DEVICE_ID`.
 
 ## 11. Alternativa: API sem contêiner
 
@@ -389,13 +391,13 @@ cd ../produtor
 pio run
 ```
 
-`npm test` em `consumidor/` executa os testes unitários (domínio, autenticação, rotas HTTP, WebSocket e contratos) e pula a integração se `TEST_DATABASE_URL` não estiver definida. Em `mobile/`, `npm test` verifica o cliente da API do app. Os mesmos testes rodam no GitHub Actions a cada push; a lista de casos e os resultados estão em [docs/testes.md](docs/testes.md). Para integração, use preferencialmente o Compose acima; o teste rejeita banco cujo nome não termina em `_test` e limpa somente esse banco de teste.
+`npm test` em `consumidor/` executa os testes unitários (domínio, autenticação, rotas HTTP, WebSocket e contratos) e pula a integração se `TEST_DATABASE_URL` não estiver definida. Em `mobile/`, `npm test` verifica o cliente da API do app. Os mesmos testes rodam no GitHub Actions a cada push; eles verificam a API, o aplicativo e o firmware. Para integração, use preferencialmente o Compose acima; o teste rejeita banco cujo nome não termina em `_test` e limpa somente esse banco de teste.
 
 ## 14. Hospedagem
 
 - Hospede a API (`consumidor`, `npm ci`, `node scripts/migrate.js`, `npm start`) atrás de HTTPS/WSS e forneça `DATABASE_URL` de uma instância **com TimescaleDB habilitado**. PostgreSQL comum não satisfaz a migração temporal.
 - Configure `NODE_ENV=production`. Com TLS terminado em um único proxy confiável, configure `TRUST_PROXY=1`, mantenha a porta Node acessível apenas pelo proxy e deixe os caminhos TLS vazios. Sem proxy, use TLS diretamente e `TRUST_PROXY=0`.
-- O host precisa permitir conexões WebSocket em `/api/v1/stream`. Não é mais necessário hospedar o consumidor WebSocket antigo.
+- O host precisa permitir conexões WebSocket em `/api/v1/stream`.
 - Execute o provisionamento com as credenciais do ambiente. Depois de provisionar, a API usa os hashes no banco; as variáveis de senha e token em texto só são necessárias ao script administrativo.
 - Se o banco exigir TLS, use a cadeia de certificados fornecida pelo serviço; não desative a verificação TLS. Faça backup do PostgreSQL/TimescaleDB e mantenha o volume persistente.
 - Atualize os endereços públicos no app e no firmware. A API confirma eventos após COMMIT no banco, independentemente de o celular estar conectado.
@@ -406,4 +408,19 @@ pio run
 - [Expo SecureStore](https://docs.expo.dev/versions/latest/sdk/securestore/).
 - [Instalação do TimescaleDB](https://www.tigerdata.com/docs/get-started/choose-your-path/install-timescaledb).
 - [Hypertables e índices temporais](https://www.tigerdata.com/docs/reference/timescaledb/hypertables).
-- Contratos, segurança e limites específicos desta implementação: [configuracoes.md](configuracoes.md) e [contrato/mobile-api.md](contrato/mobile-api.md).
+
+O firmware inclui `presence.h` e `event_queue.h`; copie ambos também para o projeto Wokwi.
+
+## APK Android com Expo EAS
+
+O perfil `mobile/eas.json` foi preparado para gerar um APK de distribuição interna. Ele não é o APK: a conta Expo precisa estar autenticada, o projeto EAS configurado e a URL pública HTTPS da API definida no ambiente `preview` antes da compilação. A URL é incorporada ao aplicativo e não deve conter segredos. Túnel temporário muda de endereço; se mudar, configure a nova URL e gere outro APK.
+
+```sh
+cd mobile
+npx eas-cli login
+npx eas-cli init
+npx eas-cli env:set preview --name EXPO_PUBLIC_API_URL --value https://SEU-HOST-HTTPS --visibility plaintext
+npx eas-cli build --platform android --profile preview
+```
+
+Siga as orientações interativas do EAS para a assinatura Android, baixe o APK gerado, instale-o em celular ou emulador e teste login, comunicação, erro e histórico.
