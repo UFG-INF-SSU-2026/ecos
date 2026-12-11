@@ -5,9 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "start:ws": "node websocket-consumer/server.js",
     "start:local": "node --env-file=../.env server.js",
-    "start:ws:local": "node --env-file=.env websocket-consumer/server.js",
     "test": "node --test \"test/*.test.js\"",
     "db:migrate": "node --env-file=../.env scripts/migrate.js",
     "db:provision": "node --env-file=../.env scripts/provision.js",

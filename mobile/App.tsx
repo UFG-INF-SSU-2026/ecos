@@ -143,7 +143,7 @@ function Dashboard({ session, onLogout, onExpired }: { session: Session; onLogou
       socket.onmessage = event => {
         try {
           const data = JSON.parse(event.data);
-          if (data.type === 'ready') { setConnected(true); retry = 1000; refresh(); notifyBreak(); }
+          if (data.type === 'ready') { setConnected(true); retry = 1000; historical.current = false; refresh(); notifyBreak(); }
           if (data.type === 'events.changed') {
             clearTimeout(coalesce);
             coalesce = setTimeout(() => { refresh(); notifyBreak(); }, 250);
@@ -162,6 +162,7 @@ function Dashboard({ session, onLogout, onExpired }: { session: Session; onLogou
     const poll = setInterval(refresh, 10000);
     const subscription = AppState.addEventListener('change', state => {
       if (state === 'active') {
+        historical.current = false;
         refresh();
         if (!socket || socket.readyState === WebSocket.CLOSED) { clearTimeout(reconnect); connect(); }
       }

@@ -19,7 +19,7 @@ beforeEach(() => {
   globalThis.fetch = async (url, init) => {
     calls.push({ url, init });
     const { status, body } = nextResponse;
-    return { status, ok: status >= 200 && status < 300, json: async () => body };
+    return { status, ok: status >= 200 && status < 300, headers: new Headers({ "content-type": "application/json" }), json: async () => body };
   };
 });
 afterEach(() => { globalThis.fetch = originalFetch; });
