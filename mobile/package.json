@@ -9,7 +9,8 @@
     "ios": "expo start --ios",
     "typecheck": "tsc --noEmit",
     "test:api": "node --test test/api.test.cjs",
-    "export:check": "expo export --platform android --output-dir dist-check"
+    "export:check": "expo export --platform android --output-dir dist-check",
+    "test": "node --test test/api.test.mjs"
   },
   "dependencies": {
     "expo": "~58.1.0",

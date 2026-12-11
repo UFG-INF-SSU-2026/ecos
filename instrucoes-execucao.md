@@ -8,13 +8,13 @@ Este guia executa o banco e a API no seu computador, o app no celular ou emulado
 
 Instale ou tenha disponível:
 
-| Requisito | Uso |
-|---|---|
-| Node.js 22.14 ou superior e npm | Configuração inicial e app Expo |
-| Docker Desktop com Docker Compose v2 | API Node.js e TimescaleDB |
-| `cloudflared` | Publicar a API local por HTTPS |
-| Conta no Wokwi e navegador | Simular o ESP32 |
-| Expo Go compatível com SDK 58, ou development build desse SDK | Executar o app Android/iOS |
+| Requisito                                                     | Uso                             |
+| ------------------------------------------------------------- | ------------------------------- |
+| Node.js 22.14 ou superior e npm                               | Configuração inicial e app Expo |
+| Docker Desktop com Docker Compose v2                          | API Node.js e TimescaleDB       |
+| `cloudflared`                                                 | Publicar a API local por HTTPS  |
+| Conta no Wokwi e navegador                                    | Simular o ESP32                 |
+| Expo Go compatível com SDK 58, ou development build desse SDK | Executar o app Android/iOS      |
 
 Para usar simuladores locais, o iOS exige macOS com Xcode e um simulador instalado; o Android exige Android Studio com um emulador configurado. Um celular físico também serve.
 
@@ -45,12 +45,12 @@ Essa pasta contém `compose.yaml`, `scripts/`, `consumidor/`, `mobile/` e `produ
 
 O que ficará em execução:
 
-| Processo | Onde roda | Precisa continuar aberto? |
-|---|---|---|
-| API e banco | Docker, em segundo plano | Docker Desktop em execução |
-| Túnel da API | Terminal 2 | Sim |
-| Expo/Metro | Terminal 3 | Sim |
-| Simulação ESP32 | Aba do Wokwi | Sim, com a simulação iniciada |
+| Processo        | Onde roda                | Precisa continuar aberto?     |
+| --------------- | ------------------------ | ----------------------------- |
+| API e banco     | Docker, em segundo plano | Docker Desktop em execução    |
+| Túnel da API    | Terminal 2               | Sim                           |
+| Expo/Metro      | Terminal 3               | Sim                           |
+| Simulação ESP32 | Aba do Wokwi             | Sim, com a simulação iniciada |
 
 ## 2. Terminal 1: configurar e iniciar a API e o banco
 
@@ -71,15 +71,15 @@ curl --fail http://localhost:3000/health
 O endpoint deve responder:
 
 ```json
-{"status":"ok"}
+{ "status": "ok" }
 ```
 
 O setup cria estes arquivos locais, ignorados pelo Git:
 
-| Arquivo | Conteúdo e configuração |
-|---|---|
-| `.env` | Senha do banco, conta inicial, `DEVICE_ID` e `DEVICE_TOKEN` |
-| `mobile/.env` | Endereço da API usado pelo app |
+| Arquivo              | Conteúdo e configuração                                          |
+| -------------------- | ---------------------------------------------------------------- |
+| `.env`               | Senha do banco, conta inicial, `DEVICE_ID` e `DEVICE_TOKEN`      |
+| `mobile/.env`        | Endereço da API usado pelo app                                   |
 | `produtor/secrets.h` | Wi-Fi, endereço da API, identidade/token do ESP32 e certificados |
 
 Abra o `.env` da **raiz** e localize `USER_EMAIL` e `USER_PASSWORD`: são o e-mail e a senha do app. Para esta primeira reprodução, use os valores gerados. Se preferir ajustá-los, a senha precisa de pelo menos 12 caracteres; após salvar o arquivo, execute `docker compose up -d --wait` para carregar as alterações antes de provisionar.
@@ -181,12 +181,12 @@ Escolha **um** dos caminhos abaixo. O banco, a API e o app continuam rodando for
 3. Confira a URL e as credenciais da **sua** API no `secrets.h` online. Copiar o projeto de referência não configura automaticamente sua instalação local.
 4. Salve e clique em **▶ Start Simulation**.
 
-| Arquivo no Wokwi | O que copiar da máquina |
-|---|---|
-| `sketch.ino` | Todo o conteúdo de `produtor/sketch.ino` |
-| `diagram.json` | Todo o conteúdo de `produtor/diagram.json` |
-| `secrets.h` | Todo o conteúdo de `produtor/secrets.h`, já configurado, incluindo certificados |
-| `libraries.txt` | Conteúdo de `produtor/libraries.txt`: `ArduinoJson@7.4.2` |
+| Arquivo no Wokwi | O que copiar da máquina                                                         |
+| ---------------- | ------------------------------------------------------------------------------- |
+| `sketch.ino`     | Todo o conteúdo de `produtor/sketch.ino`                                        |
+| `diagram.json`   | Todo o conteúdo de `produtor/diagram.json`                                      |
+| `secrets.h`      | Todo o conteúdo de `produtor/secrets.h`, já configurado, incluindo certificados |
+| `libraries.txt`  | Conteúdo de `produtor/libraries.txt`: `ArduinoJson@7.4.2`                       |
 
 Crie as abas adicionais pelo menu de arquivos do editor, se necessário. A biblioteca também pode ser adicionada pelo **Library Manager → + → ArduinoJson**; depois fixe a versão `7.4.2` no `libraries.txt`. [Bibliotecas no Wokwi](https://docs.wokwi.com/guides/libraries).
 
@@ -231,15 +231,15 @@ A câmera é uma **chave deslizante simulando presença já detectada**, sem cap
 
 Siga a sequência completa:
 
-| Passo | Ação | Resultado esperado |
-|---|---|---|
-| 1 | No app, toque **Desativar sensor**, confirme e aguarde **Sensor desativado**. Se já estiver desativado, prossiga. | Timer zerado; LEDs e buzzer desligados. |
-| 2 | Mantenha a presença simulada e aguarde pelo menos **35 segundos**. | Nenhuma nova pausa é gerada enquanto desativado. O histórico anterior permanece. |
-| 3 | Toque **Ativar sensor**, confirme e aguarde **Sensor ativado**. | Começa uma contagem nova do zero. |
-| 4 | Mantenha os dois sinais de presença por **30 segundos**. | LED vermelho/buzzer, `PAUSA_RECOMENDADA` no serial e uma nova pausa no app. |
-| 5 | Continue na mesma posição por mais **30 segundos**. | Outra pausa é gerada automaticamente, sem reiniciar ou alternar a chave. |
-| 6 | Desative pelo app e aguarde a confirmação. | A geração de novas pausas para; a contagem volta a zero. |
-| 7 | Reative pelo app. | O próximo ciclo exige outros 30 segundos de presença. |
+| Passo | Ação                                                                                                              | Resultado esperado                                                               |
+| ----- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| 1     | No app, toque **Desativar sensor**, confirme e aguarde **Sensor desativado**. Se já estiver desativado, prossiga. | Timer zerado; LEDs e buzzer desligados.                                          |
+| 2     | Mantenha a presença simulada e aguarde pelo menos **35 segundos**.                                                | Nenhuma nova pausa é gerada enquanto desativado. O histórico anterior permanece. |
+| 3     | Toque **Ativar sensor**, confirme e aguarde **Sensor ativado**.                                                   | Começa uma contagem nova do zero.                                                |
+| 4     | Mantenha os dois sinais de presença por **30 segundos**.                                                          | LED vermelho/buzzer, `PAUSA_RECOMENDADA` no serial e uma nova pausa no app.      |
+| 5     | Continue na mesma posição por mais **30 segundos**.                                                               | Outra pausa é gerada automaticamente, sem reiniciar ou alternar a chave.         |
+| 6     | Desative pelo app e aguarde a confirmação.                                                                        | A geração de novas pausas para; a contagem volta a zero.                         |
+| 7     | Reative pelo app.                                                                                                 | O próximo ciclo exige outros 30 segundos de presença.                            |
 
 **O estado confirmado no aplicativo controla a simulação.** `Comando pendente` significa que a API salvou a solicitação, mas o ESP32 ainda precisa recebê-la e confirmar sua aplicação. As consultas ocorrem a cada 2 segundos nominais, acrescidos da latência da rede. Se o dispositivo estiver offline, aguarde a reconexão para a alteração valer no hardware.
 
@@ -276,21 +276,21 @@ O histórico fica no volume Docker `ecos_timescale-data`. `docker compose stop` 
 
 ## 9. Resolver os erros mais comuns
 
-| Sintoma | Verificação e correção |
-|---|---|
-| Docker não inicia os serviços | Abra o Docker Desktop. Use `docker compose ps` e `docker compose logs --tail=80 api db`. |
-| `/health` local falha | Confira a API na porta 3000 antes de testar app ou Wokwi. |
-| `/health` público falha | Confirme o terminal do `cloudflared` aberto, o encaminhamento para `http://localhost:3000` e a URL recém-gerada. |
+| Sintoma                                                                                                        | Verificação e correção                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker não inicia os serviços                                                                                  | Abra o Docker Desktop. Use `docker compose ps` e `docker compose logs --tail=80 api db`.                                                                                                                                                                                                                                                                                                                   |
+| `/health` local falha                                                                                          | Confira a API na porta 3000 antes de testar app ou Wokwi.                                                                                                                                                                                                                                                                                                                                                  |
+| `/health` público falha                                                                                        | Confirme o terminal do `cloudflared` aberto, o encaminhamento para `http://localhost:3000` e a URL recém-gerada.                                                                                                                                                                                                                                                                                           |
 | App mostra `API indisponível`, `página em vez de JSON` ou o antigo `JSON Parse error: Unexpected character: <` | O servidor/túnel devolveu uma resposta diferente do JSON esperado. Confira `docker compose ps`: se os serviços estiverem parados, execute `docker compose up --build -d --wait`. Teste `/health` local e público; se a API mudou, reconstrua o serviço com o comando abaixo. A rota de histórico do app é `/api/v1/breaks`. O app atualizado informa o status HTTP em vez de exibir o erro bruto de parse. |
-| Wokwi não compila: `API_BASE_URL` ou `API_ROOT_CA` não declarado | Copie o `secrets.h` completo atual para a aba online e mantenha `#include "secrets.h"` no sketch. |
-| Wokwi mostra somente a mensagem inicial | Use o `sketch.ino` atual: o serial informa as etapas de Wi-Fi, NTP e HTTPS. Confira `Wokwi-GUEST`, senha vazia e botão Falha Wi-Fi solto. |
-| TLS `-29312` / EOF | A conexão encerrou durante o handshake. Confira o túnel atual, copie o bundle completo de certificados e os limites HTTPS da versão atual; veja abaixo. |
-| HTTP 401 no dispositivo | Confira `DEVICE_ID` e `API_BEARER_TOKEN` contra o `.env` e o cadastro provisionado. |
-| App não entra ou encerra a sessão | Use e-mail/senha do `.env` provisionado. Provisionar de novo revoga sessões; faça login outra vez. |
-| App sem dispositivo | Confira conta usada no login e execute o provisionamento na primeira instalação. Se há erro de rede, resolva-o antes de concluir que a conta está vazia. |
-| Sensor ativado, mas não há pausa | Confirme distância abaixo de 80 cm, chave da câmera em HIGH e 30 segundos de presença contínua. |
-| Comando continua pendente | Mantenha o Wokwi rodando, Wi-Fi disponível e túnel ativo. Verifique o serial e aguarde a confirmação. |
-| Mudança em `.env` do app não aparece | Pare o Metro e reinicie com `npm start -- --clear` em `mobile/`. |
+| Wokwi não compila: `API_BASE_URL` ou `API_ROOT_CA` não declarado                                               | Copie o `secrets.h` completo atual para a aba online e mantenha `#include "secrets.h"` no sketch.                                                                                                                                                                                                                                                                                                          |
+| Wokwi mostra somente a mensagem inicial                                                                        | Use o `sketch.ino` atual: o serial informa as etapas de Wi-Fi, NTP e HTTPS. Confira `Wokwi-GUEST`, senha vazia e botão Falha Wi-Fi solto.                                                                                                                                                                                                                                                                  |
+| TLS `-29312` / EOF                                                                                             | A conexão encerrou durante o handshake. Confira o túnel atual, copie o bundle completo de certificados e os limites HTTPS da versão atual; veja abaixo.                                                                                                                                                                                                                                                    |
+| HTTP 401 no dispositivo                                                                                        | Confira `DEVICE_ID` e `API_BEARER_TOKEN` contra o `.env` e o cadastro provisionado.                                                                                                                                                                                                                                                                                                                        |
+| App não entra ou encerra a sessão                                                                              | Use e-mail/senha do `.env` provisionado. Provisionar de novo revoga sessões; faça login outra vez.                                                                                                                                                                                                                                                                                                         |
+| App sem dispositivo                                                                                            | Confira conta usada no login e execute o provisionamento na primeira instalação. Se há erro de rede, resolva-o antes de concluir que a conta está vazia.                                                                                                                                                                                                                                                   |
+| Sensor ativado, mas não há pausa                                                                               | Confirme distância abaixo de 80 cm, chave da câmera em HIGH e 30 segundos de presença contínua.                                                                                                                                                                                                                                                                                                            |
+| Comando continua pendente                                                                                      | Mantenha o Wokwi rodando, Wi-Fi disponível e túnel ativo. Verifique o serial e aguarde a confirmação.                                                                                                                                                                                                                                                                                                      |
+| Mudança em `.env` do app não aparece                                                                           | Pare o Metro e reinicie com `npm start -- --clear` em `mobile/`.                                                                                                                                                                                                                                                                                                                                           |
 
 ### API atualizada no código, mas antiga no Docker
 
@@ -382,13 +382,14 @@ cd consumidor
 npm test
 cd ../mobile
 npm run test:api
+npm test
 npm run typecheck
 npm run export:check
 cd ../produtor
 pio run
 ```
 
-`npm test` executa o teste de senha e pula a integração se `TEST_DATABASE_URL` não estiver definida. Para integração, use preferencialmente o Compose acima; o teste rejeita banco cujo nome não termina em `_test` e limpa somente esse banco de teste.
+`npm test` em `consumidor/` executa os testes unitários (domínio, autenticação, rotas HTTP, WebSocket e contratos) e pula a integração se `TEST_DATABASE_URL` não estiver definida. Em `mobile/`, `npm test` verifica o cliente da API do app. Os mesmos testes rodam no GitHub Actions a cada push; a lista de casos e os resultados estão em [docs/testes.md](docs/testes.md). Para integração, use preferencialmente o Compose acima; o teste rejeita banco cujo nome não termina em `_test` e limpa somente esse banco de teste.
 
 ## 14. Hospedagem
 
